@@ -1,0 +1,528 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+<meta http-equiv="X-UA-Compatible" content="IE=11">
+<meta charset="utf-8">
+<title>定时关机 / 休眠助手</title>
+<HTA:APPLICATION
+  ID="TimerPowerApp"
+  APPLICATIONNAME="定时关机助手"
+  VERSION="2.2"
+  BORDER="thin"
+  BORDERSTYLE="normal"
+  CAPTION="yes"
+  CONTEXTMENU="no"
+  MAXIMIZEBUTTON="no"
+  MINIMIZEBUTTON="yes"
+  SCROLL="no"
+  SELECTION="no"
+  SINGLEINSTANCE="no"
+  SYSMENU="yes"
+  WINDOWSTATE="normal"
+/>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0; padding: 0; width: 100%; height: 100%;
+  background: #eef2f7; color: #1e293b;
+  font-family: "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  font-size: 14px; overflow: hidden;
+}
+.wrap { padding: 20px 24px 16px 24px; }
+.header { display: flex; align-items: center; margin-bottom: 16px; }
+.logo {
+  width: 48px; height: 48px; border-radius: 13px; flex: none;
+  background: #2563eb; margin-right: 14px;
+  display: flex; align-items: center; justify-content: center;
+}
+.logo svg { width: 27px; height: 27px; }
+.h-title h1 { margin: 0; font-size: 21px; color: #0f172a; font-weight: bold; }
+.h-title p { margin: 4px 0 0 0; font-size: 12px; color: #64748b; }
+.badge {
+  margin-left: auto; padding: 6px 13px; border-radius: 15px;
+  font-size: 12px; font-weight: bold; background: #e2e8f0; color: #475569;
+}
+.badge.on { background: #fef3c7; color: #b45309; }
+.card {
+  background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px;
+  padding: 16px 18px; margin-bottom: 13px;
+}
+.card h2 {
+  margin: 0 0 12px 0; font-size: 13px; color: #475569; font-weight: bold;
+  letter-spacing: 0.4px;
+}
+.modes { display: flex; gap: 12px; }
+.mode {
+  flex: 1; border: 2px solid #e2e8f0; border-radius: 10px; padding: 13px 14px;
+  display: flex; align-items: center; cursor: pointer; background: #f8fafc;
+}
+.mode.active { border-color: #2563eb; background: #eff6ff; }
+.mode-icon {
+  width: 36px; height: 36px; border-radius: 9px; flex: none;
+  background: #e2e8f0; margin-right: 12px;
+  display: flex; align-items: center; justify-content: center;
+}
+.mode.active .mode-icon { background: #2563eb; }
+.mode-icon svg { width: 20px; height: 20px; fill: #475569; }
+.mode.active .mode-icon svg { fill: #ffffff; }
+.mode strong { display: block; font-size: 14px; color: #0f172a; }
+.mode small { display: block; font-size: 11px; color: #64748b; margin-top: 4px; line-height: 1.4; }
+.time-row { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.time-row input {
+  width: 78px; height: 40px; border: 1px solid #cbd5e1; border-radius: 8px;
+  padding: 0 8px; font-size: 17px; font-weight: bold; color: #0f172a;
+  font-family: "Microsoft YaHei UI", sans-serif; text-align: center;
+  background: #f8fafc;
+}
+.time-row input:focus { outline: none; border-color: #2563eb; background: #ffffff; }
+.time-row span { font-size: 13px; color: #475569; margin-right: 8px; }
+.presets { display: flex; gap: 8px; }
+.preset {
+  flex: 1; height: 33px; border: 1px solid #cbd5e1; border-radius: 8px;
+  background: #ffffff; color: #334155; font-size: 12px; cursor: pointer;
+  font-family: "Microsoft YaHei UI", sans-serif;
+}
+.preset:hover { border-color: #2563eb; color: #2563eb; background: #eff6ff; }
+.eta { margin: 12px 0 0 0; font-size: 12px; color: #64748b; }
+.confirm-row { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+.btn-confirm {
+  width: 136px; height: 38px; flex: none;
+  border: none; border-radius: 8px; background: #0f766e; color: #ffffff;
+  font-size: 13px; font-weight: bold; cursor: pointer;
+  font-family: "Microsoft YaHei UI", sans-serif;
+}
+.btn-confirm:hover { background: #115e59; }
+.confirm-info { flex: 1; font-size: 12px; color: #64748b; line-height: 1.4; }
+.confirm-info.ok { color: #0f766e; font-weight: bold; }
+.status-panel {
+  display: flex; align-items: center;
+  background: #f8fafc; border: 1px solid #dbeafe; border-radius: 12px;
+  padding: 15px 18px; margin-bottom: 13px;
+}
+.status-panel.active { background: #fffbeb; border-color: #fde68a; }
+.status-main { flex: 1; min-width: 0; }
+.status-label { font-size: 12px; font-weight: bold; color: #475569; }
+.status-panel.active .status-label { color: #b45309; }
+.countdown {
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 36px; font-weight: bold; color: #1e3a8a; margin: 5px 0 4px 0;
+  letter-spacing: 0.5px;
+}
+.status-panel.active .countdown { color: #92400e; }
+.status-detail { font-size: 12px; color: #64748b; line-height: 1.5; }
+.btn-status-cancel {
+  width: 118px; height: 40px; flex: none; margin-left: 14px;
+  border: 1px solid #fecaca; border-radius: 9px;
+  background: #ffffff; color: #dc2626; font-size: 13px; font-weight: bold;
+  cursor: pointer; font-family: "Microsoft YaHei UI", sans-serif;
+}
+.btn-status-cancel:hover { background: #fef2f2; }
+.btn-status-cancel:disabled { opacity: 0.4; cursor: default; }
+.actions { display: flex; gap: 10px; margin-bottom: 12px; }
+.btn {
+  flex: 1; height: 44px; border: none; border-radius: 9px;
+  font-size: 14px; font-weight: bold; cursor: pointer;
+  font-family: "Microsoft YaHei UI", sans-serif;
+}
+.btn.primary { background: #2563eb; color: #ffffff; }
+.btn.primary:hover { background: #1d4ed8; }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.tips {
+  font-size: 11px; color: #94a3b8; line-height: 1.6;
+  border-top: 1px solid #e2e8f0; padding-top: 10px;
+}
+.toast {
+  position: absolute; left: 24px; right: 24px; bottom: 14px;
+  padding: 10px 14px; border-radius: 8px; font-size: 12px;
+  background: #1e293b; color: #ffffff; display: none; z-index: 10;
+}
+.toast.ok { background: #15803d; }
+.toast.err { background: #b91c1c; }
+</style>
+</head>
+<body onload="initApp()">
+<div class="wrap">
+  <div class="header">
+    <div class="logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round">
+        <circle cx="12" cy="12" r="9"></circle>
+        <path d="M12 7v5l3.5 2"></path>
+      </svg>
+    </div>
+    <div class="h-title">
+      <h1>定时关机 / 休眠助手</h1>
+      <p>Windows 11 定时电源管理 · 单文件快捷应用</p>
+    </div>
+    <span id="badge" class="badge">未设置</span>
+  </div>
+
+  <div class="card">
+    <h2>① 选择执行动作</h2>
+    <div class="modes">
+      <div class="mode active" id="modeShutdown" onclick="selectMode('shutdown')">
+        <div class="mode-icon">
+          <svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0-9 9v4a9 9 0 0 0 18 0v-4a9 9 0 0 0-9-9zm0 2a7 7 0 0 1 7 7v4a7 7 0 0 1-14 0v-4a7 7 0 0 1 7-7zM11 4h2v9h-2z"/></svg>
+        </div>
+        <div>
+          <strong>自动关机</strong>
+          <small>关闭程序并断电，系统级执行</small>
+        </div>
+      </div>
+      <div class="mode" id="modeSleep" onclick="selectMode('sleep')">
+        <div class="mode-icon">
+          <svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+        </div>
+        <div>
+          <strong>自动休眠 / 睡眠</strong>
+          <small id="sleepDesc">正在检测系统电源状态…</small>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>② 设置等待时长并确认</h2>
+    <div class="time-row">
+      <input id="hours" type="text" value="0" onkeyup="onTimeChange()" onchange="onTimeChange()">
+      <span>小时</span>
+      <input id="minutes" type="text" value="30" onkeyup="onTimeChange()" onchange="onTimeChange()">
+      <span>分钟</span>
+    </div>
+    <div class="presets">
+      <button class="preset" onclick="setPreset(0,15)">15 分钟</button>
+      <button class="preset" onclick="setPreset(0,30)">30 分钟</button>
+      <button class="preset" onclick="setPreset(1,0)">1 小时</button>
+      <button class="preset" onclick="setPreset(2,0)">2 小时</button>
+      <button class="preset" onclick="setPreset(4,0)">4 小时</button>
+    </div>
+    <p class="eta" id="etaLine">预计执行时间：--</p>
+    <div class="confirm-row">
+      <button class="btn-confirm" id="btnConfirm" onclick="confirmSettings()">确认设置</button>
+      <span class="confirm-info" id="confirmInfo">选择时长后点击「确认设置」</span>
+    </div>
+  </div>
+
+  <div class="status-panel" id="statusPanel">
+    <div class="status-main">
+      <div class="status-label">当前定时状态</div>
+      <div class="countdown" id="countdown">00天 00:00:00</div>
+      <div class="status-detail" id="statusDetail">尚未设置定时计划</div>
+    </div>
+    <button class="btn-status-cancel" id="btnStatusCancel" onclick="cancelTimer(true)" disabled>取消定时</button>
+  </div>
+
+  <div class="actions">
+    <button class="btn primary" id="btnStart" onclick="startTimer()" disabled>开始定时</button>
+  </div>
+
+  <div class="tips" id="tips">
+    流程：选择动作 → 设置时长并点「确认设置」→ 点「开始定时」生效；右侧「取消定时」可随时清除计划。关机与休眠/睡眠均由 Windows 系统执行，关闭本窗口后定时依然有效，重新打开本页面可查看剩余时间或取消。
+  </div>
+  <div class="toast" id="toast"></div>
+</div>
+
+<script type="text/javascript">
+var sh = null;
+var fso = null;
+var stateDir = "";
+var stateFile = "";
+var taskName = "TimerPower_OneShot";
+var B64_SLEEP = "QQBkAGQALQBUAHkAcABlACAALQBOAGEAbQBlAHMAcABhAGMAZQAgAFQAUAAgAC0ATgBhAG0AZQAgAFAAIAAtAE0AZQBtAGIAZQByAEQAZQBmAGkAbgBpAHQAaQBvAG4AIAAnAFsARABsAGwASQBtAHAAbwByAHQAKAAiAHAAbwB3AHIAcAByAG8AZgAuAGQAbABsACIAKQBdACAAcAB1AGIAbABpAGMAIABzAHQAYQB0AGkAYwAgAGUAeAB0AGUAcgBuACAAYgBvAG8AbAAgAFMAZQB0AFMAdQBzAHAAZQBuAGQAUwB0AGEAdABlACgAYgBvAG8AbAAgAGgALABiAG8AbwBsACAAZgAsAGIAbwBvAGwAIABkACkAOwAnAAoAWwBUAFAALgBQAF0AOgA6AFMAZQB0AFMAdQBzAHAAZQBuAGQAUwB0AGEAdABlACgAJABmAGEAbABzAGUALAAkAHQAcgB1AGUALAAkAGYAYQBsAHMAZQApAA==";
+var sleepPS = "powershell.exe -NoProfile -ExecutionPolicy Bypass -EncodedCommand " + B64_SLEEP;
+var hibernateOK = false;
+var selectedMode = "shutdown";
+var confirmed = false;
+var state = null;
+var timerId = null;
+var toastId = null;
+var initDone = false;
+
+window.onerror = function (msg) {
+  try {
+    var el = document.getElementById("toast");
+    el.className = "toast err";
+    el.textContent = "脚本错误：" + msg;
+    el.style.display = "block";
+  } catch (e) {}
+  return true;
+};
+
+function pad2(n) { return (n < 10 ? "0" : "") + n; }
+function fmtTime(d) {
+  return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()) +
+         " " + pad2(d.getHours()) + ":" + pad2(d.getMinutes());
+}
+function fmtClock(d) {
+  return pad2(d.getHours()) + ":" + pad2(d.getMinutes()) + ":" + pad2(d.getSeconds());
+}
+function showToast(msg, kind) {
+  var el = document.getElementById("toast");
+  el.className = "toast " + (kind || "");
+  el.textContent = msg;
+  el.style.display = "block";
+  if (toastId) clearTimeout(toastId);
+  toastId = setTimeout(function () { el.style.display = "none"; }, 4500);
+}
+function ensureShell() {
+  if (sh && fso) return true;
+  showToast("系统接口未就绪，请重新打开本页面", "err");
+  return false;
+}
+
+function detectHibernate() {
+  try {
+    var tmp = sh.ExpandEnvironmentStrings("%TEMP%") + "\\TimerPower_pa.txt";
+    sh.Run('powercfg /a > "' + tmp + '"', 0, true);
+    var txt = "";
+    if (fso.FileExists(tmp)) {
+      var f = fso.OpenTextFile(tmp, 1);
+      txt = f.ReadAll();
+      f.Close();
+      fso.DeleteFile(tmp, true);
+    }
+    return /休眠[\s\S]*?此睡眠状态在您的系统上可用|Hibernate[\s\S]*?This sleep state is available/.test(txt);
+  } catch (e) { return false; }
+}
+
+function saveState() {
+  try {
+    if (!fso.FolderExists(stateDir)) fso.CreateFolder(stateDir);
+    var f = fso.CreateTextFile(stateFile, true, false);
+    f.WriteLine(state.mode + "|" + state.target + "|" + (state.task ? "1" : "0"));
+    f.Close();
+  } catch (e) {}
+}
+function loadState() {
+  try {
+    if (!fso.FileExists(stateFile)) return null;
+    var f = fso.OpenTextFile(stateFile, 1);
+    var line = f.ReadLine();
+    f.Close();
+    var p = line.split("|");
+    if (p.length < 3) return null;
+    return { mode: p[0], target: parseInt(p[1], 10), task: p[2] === "1" };
+  } catch (e) { return null; }
+}
+function clearState() {
+  try { if (fso.FileExists(stateFile)) fso.DeleteFile(stateFile, true); } catch (e) {}
+}
+
+function createTask(act, targetDate) {
+  try {
+    var sd = targetDate.getFullYear() + "/" + pad2(targetDate.getMonth() + 1) + "/" + pad2(targetDate.getDate());
+    var st = pad2(targetDate.getHours()) + ":" + pad2(targetDate.getMinutes());
+    var tr = (act === "hibernate") ? "shutdown.exe /h" : sleepPS;
+    var cmd = 'schtasks.exe /Create /TN "' + taskName + '" /SC ONCE /SD ' + sd + ' /ST ' + st + ' /TR "' + tr + '" /F';
+    return sh.Run(cmd, 0, true) === 0;
+  } catch (e) { return false; }
+}
+function deleteTask() {
+  try { sh.Run('schtasks.exe /Delete /TN "' + taskName + '" /F', 0, true); } catch (e) {}
+}
+
+function getMinutes() {
+  var h = parseInt(document.getElementById("hours").value, 10);
+  var m = parseInt(document.getElementById("minutes").value, 10);
+  if (isNaN(h)) h = 0;
+  if (isNaN(m)) m = 0;
+  return h * 60 + m;
+}
+function updateEta() {
+  var total = getMinutes();
+  var el = document.getElementById("etaLine");
+  if (total <= 0 || total > 5994) {
+    el.textContent = "预计执行时间：--（请设置 1 分钟 ~ 99 小时 59 分钟）";
+    return;
+  }
+  el.textContent = "预计执行时间：" + fmtTime(new Date(Date.now() + total * 60000));
+}
+function invalidateConfirm() {
+  if (!confirmed) return;
+  confirmed = false;
+  document.getElementById("btnStart").disabled = true;
+  var ci = document.getElementById("confirmInfo");
+  ci.className = "confirm-info";
+  ci.textContent = "设置已更改，请重新点击「确认设置」";
+}
+function resetConfirm(msg) {
+  confirmed = false;
+  document.getElementById("btnStart").disabled = true;
+  var ci = document.getElementById("confirmInfo");
+  ci.className = "confirm-info";
+  ci.textContent = msg;
+}
+function onTimeChange() {
+  updateEta();
+  invalidateConfirm();
+}
+function selectMode(m) {
+  selectedMode = m;
+  document.getElementById("modeShutdown").className = (m === "shutdown") ? "mode active" : "mode";
+  document.getElementById("modeSleep").className = (m === "sleep") ? "mode active" : "mode";
+  invalidateConfirm();
+}
+function setPreset(h, m) {
+  document.getElementById("hours").value = h;
+  document.getElementById("minutes").value = m;
+  onTimeChange();
+}
+function confirmSettings() {
+  if (!ensureShell()) return;
+  var total = getMinutes();
+  if (total <= 0 || total > 5994) {
+    showToast("请设置 1 分钟 ~ 99 小时 59 分钟的等待时长", "err");
+    return;
+  }
+  confirmed = true;
+  document.getElementById("btnStart").disabled = false;
+  var ci = document.getElementById("confirmInfo");
+  ci.className = "confirm-info ok";
+  ci.textContent = "已确认：" + total + " 分钟后自动" +
+    (selectedMode === "shutdown" ? "关机" : (hibernateOK ? "休眠" : "睡眠")) +
+    " · " + fmtTime(new Date(Date.now() + total * 60000));
+}
+
+function stopCountdown() {
+  if (timerId) { clearInterval(timerId); timerId = null; }
+}
+function render() {
+  var badge = document.getElementById("badge");
+  var panel = document.getElementById("statusPanel");
+  var detail = document.getElementById("statusDetail");
+  var cd = document.getElementById("countdown");
+  var btnStatusCancel = document.getElementById("btnStatusCancel");
+  if (!state) {
+    badge.className = "badge";
+    badge.textContent = "未设置";
+    panel.className = "status-panel";
+    cd.textContent = "00天 00:00:00";
+    detail.textContent = "尚未设置定时计划";
+    btnStatusCancel.disabled = true;
+    return;
+  }
+  var modeText = (state.mode === "shutdown") ? "自动关机" : (hibernateOK ? "自动休眠" : "自动睡眠");
+  badge.className = "badge on";
+  badge.textContent = "已定时";
+  panel.className = "status-panel active";
+  btnStatusCancel.disabled = false;
+  var tail = (state.mode === "shutdown") ? "由系统执行，可关闭本窗口" :
+             (state.task ? "已注册系统计划任务，可关闭本窗口" : "请保持本窗口打开");
+  detail.textContent = "计划动作：" + modeText + " · 目标时间：" + fmtClock(new Date(state.target)) + " · " + tail;
+}
+function tick() {
+  if (!state) return;
+  var diff = state.target - Date.now();
+  if (diff <= 0) {
+    clearState();
+    deleteTask();
+    state = null;
+    stopCountdown();
+    render();
+    showToast("定时时间已到", "ok");
+    return;
+  }
+  var s = Math.floor(diff / 1000);
+  var d = Math.floor(s / 86400); s -= d * 86400;
+  var hh = Math.floor(s / 3600); s -= hh * 3600;
+  var mm = Math.floor(s / 60); var ss = s - mm * 60;
+  document.getElementById("countdown").textContent =
+    pad2(d) + "天 " + pad2(hh) + ":" + pad2(mm) + ":" + pad2(ss);
+  render();
+}
+function startCountdown() {
+  stopCountdown();
+  tick();
+  timerId = setInterval(tick, 1000);
+}
+
+function startTimer() {
+  if (!ensureShell()) return;
+  if (!confirmed) {
+    showToast("请先点击「确认设置」", "err");
+    return;
+  }
+  var total = getMinutes();
+  if (total <= 0 || total > 5994) {
+    showToast("请设置 1 分钟 ~ 99 小时 59 分钟的等待时长", "err");
+    return;
+  }
+  if (state) cancelTimer(false);
+  var target = new Date(Date.now() + total * 60000);
+  var mode = selectedMode;
+  var seconds = Math.max(1, Math.ceil((target.getTime() - Date.now()) / 1000));
+  var taskCreated = false;
+  if (mode === "shutdown") {
+    try {
+      if (sh.Run("shutdown.exe /s /t " + seconds, 0, true) !== 0) {
+        showToast("设置关机失败，请检查系统策略或权限", "err");
+        return;
+      }
+    } catch (e) {
+      showToast("设置关机失败：" + e.message, "err");
+      return;
+    }
+  } else {
+    var act = hibernateOK ? "hibernate" : "sleep";
+    taskCreated = createTask(act, target);
+    if (!taskCreated) {
+      showToast("系统计划任务注册失败，请确认未被安全策略拦截", "err");
+      return;
+    }
+  }
+  state = { mode: mode, target: target.getTime(), task: taskCreated };
+  saveState();
+  resetConfirm("定时已生效，可在状态栏右侧取消");
+  startCountdown();
+  showToast("已设置 " + total + " 分钟后自动" + (mode === "shutdown" ? "关机" : (hibernateOK ? "休眠" : "睡眠")), "ok");
+}
+
+function cancelTimer(notify) {
+  if (!ensureShell()) return;
+  try { sh.Run("shutdown.exe /a", 0, true); } catch (e) {}
+  deleteTask();
+  clearState();
+  state = null;
+  stopCountdown();
+  resetConfirm("选择时长后点击「确认设置」");
+  render();
+  if (notify) showToast("已取消定时计划", "ok");
+}
+
+function initApp() {
+  if (initDone) return;
+  initDone = true;
+  try {
+    sh = new ActiveXObject("WScript.Shell");
+    fso = new ActiveXObject("Scripting.FileSystemObject");
+  } catch (e) {
+    document.getElementById("statusDetail").textContent =
+      "系统组件初始化失败：" + e.message + "（请允许本应用调用 ActiveX）";
+    document.getElementById("sleepDesc").textContent = "系统接口不可用";
+    return;
+  }
+  stateDir = sh.ExpandEnvironmentStrings("%LOCALAPPDATA%") + "\\TimerPower";
+  stateFile = stateDir + "\\state.json";
+  try {
+    window.resizeTo(640, 760);
+    window.moveTo(Math.max(0, (screen.width - 640) / 2), Math.max(0, (screen.height - 760) / 2));
+  } catch (e) {}
+  hibernateOK = detectHibernate();
+  document.getElementById("sleepDesc").textContent = hibernateOK
+    ? "系统支持休眠，将保存现场并断电"
+    : "休眠未启用，将执行睡眠（待机）";
+  updateEta();
+  var saved = loadState();
+  if (saved && saved.target > Date.now()) {
+    state = saved;
+    resetConfirm("已有定时生效，可在状态栏右侧取消");
+  } else {
+    clearState();
+    deleteTask();
+    render();
+  }
+  if (state) startCountdown();
+  else render();
+}
+</script>
+</body>
+</html>
